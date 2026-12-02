@@ -12,10 +12,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-forecast = ["chronos-forecasting>=2.0", "torch", "lightgbm", "statsforecast"]
+forecast = [
+    "torch>=2.4",
+    "chronos-forecasting>=2.3",
+    "tfc-t0[torch]>=0.6.1",
+    "timestral @ git+https://github.com/mistralai/timestral.git",
+]
 
 [project.scripts]
 carbu = "carbu.cli:main"
+
+[tool.hatch.metadata]
+allow-direct-references = true
 
 [build-system]
 requires = ["hatchling"]
