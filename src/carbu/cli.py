@@ -2,7 +2,7 @@
 
 import argparse
 
-from carbu import clean, evaluate, ingest
+from carbu import clean, evaluate, forecast, ingest
 
 
 def main() -> None:
@@ -13,6 +13,9 @@ def main() -> None:
     data.add_argument("fin", type=int)
     sub.add_parser("clean", help="construit la série quotidienne par station")
     sub.add_parser("backtest", help="backtest des baselines (naïve, Brent)")
+    fm = sub.add_parser("fm", help="prévisions zero-shot des foundation models (~75 min sur 4 CPU)")
+    fm.add_argument("--stations", type=int, default=300)
+    sub.add_parser("compare", help="compare foundation models et baselines")
     args = parser.parse_args()
 
     if args.cmd == "data":
@@ -30,7 +33,21 @@ def main() -> None:
             res.write_parquet(f"data/backtest_{c.lower()}.parquet")
             print(c, f"{res['station_id'].n_unique()} stations, {res['origine'].n_unique()} origines")
             print(evaluate.scores(res))
+    elif args.cmd == "fm":
+        modeles = forecast.charger_modeles()
+        for c in clean.CARBURANTS:
+            forecast.run(c, n_stations=args.stations, modeles=modeles)
+    elif args.cmd == "compare":
+        import polars as pl
+
+        pl.Config.set_tbl_cols(12)
+        for c in clean.CARBURANTS:
+            print(f"== {c}")
+            for nom, t in forecast.comparer(c).items():
+                print(nom)
+                print(t)
 
 
 if __name__ == "__main__":
     main()
+

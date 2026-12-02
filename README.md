@@ -13,6 +13,9 @@ uv venv && uv pip install -e .
 carbu data 2022 2026      # télécharge prix par station, Brent, EUR/USD -> data/*.parquet (~2 min)
 carbu clean               # série quotidienne propre par station (~10 s)
 carbu backtest            # baselines sur 2025-2026 (~10 s)
+uv pip install -e ".[forecast]"
+carbu fm                  # Timestral, t0-gamma, Chronos-2 en zero-shot (~75 min sur 4 CPU)
+carbu compare             # tableau comparatif
 ```
 
 Une année ≈ 30 Mo zippés, 4,6 M de changements de prix, ~14 000 stations ; environ 30 s de traitement.
@@ -40,11 +43,30 @@ Erreur absolue moyenne, gazole, en centimes/L :
 
 « Demain = aujourd'hui » est très dur à battre à court terme ; l'information du Brent ne paie qu'à quelques jours et quand le marché bouge. C'est la barre que Chronos-2 doit franchir.
 
+## Foundation models vs baselines
+
+Échantillon : 300 stations tirées au hasard par carburant, 50 origines (une toutes les deux semaines, janv. 2025 → nov. 2026), 180 jours d'historique en entrée. Les modèles sont utilisés tels quels, sans entraînement. Variante « + Brent » : le cours du Brent en €/L est donné comme covariable passée (t0-gamma : prévu conjointement, faute de covariable passée dans son API).
+
+Erreur absolue moyenne, gazole, en centimes/L :
+
+| Méthode | J+1 | J+7 | J+7 Brent agité | J+7 Brent calme |
+|---|---|---|---|---|
+| Naïve (« demain = aujourd'hui ») | **0,96** | 4,43 | 7,38 | 3,37 |
+| Naïve + Brent (régression, 20 lignes) | 1,07 | **4,20** | **6,54** | 3,36 |
+| Timestral-209M | 1,01 | 4,43 | 7,27 | 3,41 |
+| Timestral-209M + Brent | 1,00 | 4,31 | 7,18 | **3,27** |
+| t0-gamma | 1,03 | 4,54 | 7,83 | 3,36 |
+| t0-gamma + Brent | 1,03 | 4,54 | 7,57 | 3,45 |
+| Chronos-2 | 1,19 | 4,57 | 7,60 | 3,48 |
+| Chronos-2 + Brent | 1,16 | 4,44 | 7,37 | 3,39 |
+
+Même tendance sur l'E10. À retenir : aucun foundation model ne bat la naïve à J+1 ; à J+7, le meilleur (Timestral + Brent) gagne 3 %, quand une régression métier de 20 lignes gagne 5 % — et 11 % quand le Brent s'agite. Le modèle généraliste ne « sait » pas comment le pétrole se répercute à la pompe ; la connaissance métier, si.
+
 ## Avancement
 
 - [x] Ingestion (prix, stations, marchés)
 - [x] Nettoyage et série quotidienne par station
 - [x] Baselines et backtest
-- [ ] Chronos‑2 zero‑shot, avec et sans Brent
+- [x] Timestral, t0-gamma, Chronos‑2 zero‑shot, avec et sans Brent
 - [ ] Asymétrie hausse/baisse
 - [ ] Détection des stations anormalement chères

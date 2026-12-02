@@ -122,3 +122,23 @@ def charger(carburant: str) -> pl.DataFrame:
     return pl.read_parquet(DATA / "fm" / carburant.lower() / "*.parquet").with_columns(
         pl.col("station_id").cast(pl.UInt32), pl.col("h").cast(pl.Int32)
     )
+
+
+METHODES = ("naive", "brent", "timestral", "timestral_brent", "t0", "t0_brent", "chronos2", "chronos2_brent")
+
+
+def comparer(carburant: str, seuil_agite: float = 0.08) -> dict[str, pl.DataFrame]:
+    """Erreur absolue moyenne (centimes/L) de toutes les méthodes, sur l'échantillon commun."""
+    bt = pl.read_parquet(DATA / f"backtest_{carburant.lower()}.parquet")
+    j = bt.join(charger(carburant), on=["station_id", "origine", "h"]).with_columns(
+        pl.when(pl.col("mvt_brent") > seuil_agite).then(pl.lit("agité")).otherwise(pl.lit("calme")).alias("regime")
+    )
+    mae = [((pl.col(m) - pl.col("y")).abs().mean() * 100).round(2).alias(m) for m in METHODES]
+    j7 = j.filter(pl.col("h") == 7)
+    err_naive = (pl.col("naive") - pl.col("y")).abs()
+    return {
+        "par_horizon": j.group_by("h").agg(mae).sort("h"),
+        "par_regime": j.filter(pl.col("h").is_in([1, 7])).group_by("regime", "h").agg(mae).sort("regime", "h"),
+        "bat_naive_j7": j7.select([((pl.col(m) - pl.col("y")).abs() < err_naive).mean().round(3).alias(m) for m in METHODES[1:]]),
+        "perd_naive_j7": j7.select([((pl.col(m) - pl.col("y")).abs() > err_naive).mean().round(3).alias(m) for m in METHODES[1:]]),
+    }
