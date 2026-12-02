@@ -87,6 +87,34 @@ Et les modèles ? Variation prévue à 7 jours (médiane nationale) par centime 
 
 Les foundation models ne réagissent quasiment pas au Brent, même quand on le leur donne : ils prolongent la tendance du prix, sans « comprendre » la chaîne pétrole → pompe.
 
+## Et si on aidait les modèles ?
+
+Gazole, 300 stations, 50 dates. Écart d'erreur à J+7 par rapport à « demain, même prix », avec intervalle de confiance à 95 % (bootstrap sur les dates) :
+
+| Méthode | J+7 (cts/L) | Écart vs naïve | IC 95 % |
+|---|---|---|---|
+| Naïve | 4,43 | — | — |
+| Régression Brent | 4,20 | −5,2 % | [−12,0 ; +2,2] |
+| Timestral + Brent passé | 4,31 | −2,8 % | [−6,3 ; +0,2] |
+| Moyenne régression + Timestral | 4,19 | −5,6 % | [−10,6 ; −0,6] |
+| **Timestral + trajectoire de la régression (hybride)** | **3,99** | **−10,1 %** | **[−18,1 ; −2,2]** |
+| Timestral + vrai Brent futur (oracle, irréaliste) | — | −15,6 % | [−24,2 ; −5,0] |
+| t0-gamma hybride | 4,24 | −4,4 % | [−11,2 ; +1,7] |
+
+Le modèle ne sait pas tirer parti du Brent passé, mais sait très bien utiliser une trajectoire future qu'on lui fournit : donner à Timestral la prévision de la régression comme covariable « connue dans le futur » en fait la meilleure méthode. IA + connaissance métier > chacun séparément.
+
+## Cas transporteur
+
+50 poids lourds, 30 000 L/an chacun. À chaque date, chaque camion choisit le jour de plein (J0 à J+7) où la méthode prévoit le prix le plus bas.
+
+| Méthode | Économie (cts/L) | Économie (€/an) |
+|---|---|---|
+| Oracle (meilleur jour connu d'avance) | 2,46 | 36 900 |
+| Régression Brent | 0,75 | 11 300 |
+| Timestral hybride | 0,72 | 10 800 |
+| Timestral + Brent passé | 0,39 | 5 800 |
+| t0-gamma + Brent passé | −0,42 | −6 200 |
+
 ## Avancement
 
 - [x] Ingestion (prix, stations, marchés)
