@@ -2,7 +2,7 @@
 
 import argparse
 
-from carbu import clean, evaluate, forecast, ingest
+from carbu import asymmetry, clean, evaluate, forecast, ingest
 
 
 def main() -> None:
@@ -16,6 +16,7 @@ def main() -> None:
     fm = sub.add_parser("fm", help="prévisions zero-shot des foundation models (~75 min sur 4 CPU)")
     fm.add_argument("--stations", type=int, default=300)
     sub.add_parser("compare", help="compare foundation models et baselines")
+    sub.add_parser("asymetrie", help="effet fusée/plume : données réelles et modèles")
     args = parser.parse_args()
 
     if args.cmd == "data":
@@ -46,6 +47,10 @@ def main() -> None:
             for nom, t in forecast.comparer(c).items():
                 print(nom)
                 print(t)
+    elif args.cmd == "asymetrie":
+        for c in clean.CARBURANTS:
+            print(asymmetry.resume(c))
+            print(asymmetry.asymetrie_modeles(c, forecast.METHODES[1:]))
 
 
 if __name__ == "__main__":

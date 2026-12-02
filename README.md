@@ -16,6 +16,7 @@ carbu backtest            # baselines sur 2025-2026 (~10 s)
 uv pip install -e ".[forecast]"
 carbu fm                  # Timestral, t0-gamma, Chronos-2 en zero-shot (~75 min sur 4 CPU)
 carbu compare             # tableau comparatif
+carbu asymetrie           # effet fusée/plume
 ```
 
 Une année ≈ 30 Mo zippés, 4,6 M de changements de prix, ~14 000 stations ; environ 30 s de traitement.
@@ -62,11 +63,35 @@ Erreur absolue moyenne, gazole, en centimes/L :
 
 Même tendance sur l'E10. À retenir : aucun foundation model ne bat la naïve à J+1 ; à J+7, le meilleur (Timestral + Brent) gagne 3 %, quand une régression métier de 20 lignes gagne 5 % — et 11 % quand le Brent s'agite. Le modèle généraliste ne « sait » pas comment le pétrole se répercute à la pompe ; la connaissance métier, si.
 
+## Effet fusée/plume
+
+Régression de la variation quotidienne du prix médian national sur 42 jours de hausses et de baisses passées du Brent (€/L), 2022-2026.
+
+| | Gazole hausse | Gazole baisse | E10 hausse | E10 baisse |
+|---|---|---|---|---|
+| Répercussion après 1 jour | 30 % | 6 % | 14 % | 13 % |
+| Répercussion après 7 jours | 92 % | 86 % | 73 % | 85 % |
+| Jours pour 80 % | 6 | 7 | 8 | 7 |
+
+Le gazole démarre plus vite à la hausse, mais au bout d'une semaine hausses et baisses sont passées à peu près autant : pas de « plume » durable sur la période. L'E10 ne montre pas d'asymétrie.
+
+Et les modèles ? Variation prévue à 7 jours (médiane nationale) par centime de variation du Brent sur les 14 jours précédents :
+
+| | Après une hausse du Brent | Après une baisse |
+|---|---|---|
+| Réel (gazole) | 0,61 | 0,15 |
+| Régression Brent | 0,41 | 0,25 |
+| Timestral + Brent | 0,04 | 0,11 |
+| t0-gamma + Brent | 0,00 | 0,06 |
+| Chronos-2 + Brent | 0,05 | 0,12 |
+
+Les foundation models ne réagissent quasiment pas au Brent, même quand on le leur donne : ils prolongent la tendance du prix, sans « comprendre » la chaîne pétrole → pompe.
+
 ## Avancement
 
 - [x] Ingestion (prix, stations, marchés)
 - [x] Nettoyage et série quotidienne par station
 - [x] Baselines et backtest
 - [x] Timestral, t0-gamma, Chronos‑2 zero‑shot, avec et sans Brent
-- [ ] Asymétrie hausse/baisse
+- [x] Asymétrie hausse/baisse
 - [ ] Détection des stations anormalement chères
