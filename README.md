@@ -10,7 +10,9 @@ Repo d'illustration de la série d'articles Veltia Consulting :
 
 ```bash
 uv venv && uv pip install -e .
-carbu data 2022 2026      # télécharge prix par station, Brent, EUR/USD -> data/*.parquet
+carbu data 2022 2026      # télécharge prix par station, Brent, EUR/USD -> data/*.parquet (~2 min)
+carbu clean               # série quotidienne propre par station (~10 s)
+carbu backtest            # baselines sur 2025-2026 (~10 s)
 ```
 
 Une année ≈ 30 Mo zippés, 4,6 M de changements de prix, ~14 000 stations ; environ 30 s de traitement.
@@ -23,11 +25,26 @@ Une année ≈ 30 Mo zippés, 4,6 M de changements de prix, ~14 000 stations ; e
 | Brent (USD/baril) | FRED, série `DCOILBRENTEU` | domaine public (source EIA) |
 | EUR/USD | BCE, taux de référence | réutilisation libre avec mention |
 
+## Premiers résultats (baselines)
+
+Backtest : 99 origines hebdomadaires (janv. 2025 → nov. 2026), prévision à 1-7 jours, 5 672 stations gazole et 4 409 stations E10 (≈ 10 000 séries) présentes au moins 90 % des jours depuis 2022.
+
+Erreur absolue moyenne, gazole, en centimes/L :
+
+| Horizon | Naïve | Naïve + Brent | Bat la naïve |
+|---|---|---|---|
+| J+1 | 0,97 | 1,11 | 31 % |
+| J+7 | 4,01 | 3,88 | 53 % |
+| J+7, Brent agité (> 8 % sur 14 j) | 5,75 | 5,29 | 56 % |
+| J+7, Brent calme | 2,90 | 2,98 | 51 % |
+
+« Demain = aujourd'hui » est très dur à battre à court terme ; l'information du Brent ne paie qu'à quelques jours et quand le marché bouge. C'est la barre que Chronos-2 doit franchir.
+
 ## Avancement
 
 - [x] Ingestion (prix, stations, marchés)
-- [ ] Nettoyage et série quotidienne par station
-- [ ] Baselines et backtest
+- [x] Nettoyage et série quotidienne par station
+- [x] Baselines et backtest
 - [ ] Chronos‑2 zero‑shot, avec et sans Brent
 - [ ] Asymétrie hausse/baisse
 - [ ] Détection des stations anormalement chères
