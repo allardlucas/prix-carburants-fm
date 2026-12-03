@@ -123,3 +123,25 @@ Le modèle ne sait pas tirer parti du Brent passé, mais sait très bien utilise
 - [x] Timestral, t0-gamma, Chronos‑2 zero‑shot, avec et sans Brent
 - [x] Asymétrie hausse/baisse
 - [ ] Détection des stations anormalement chères
+
+## La station trop chère (article 2)
+
+```bash
+carbu anomalies --sans-fm   # juges « voisines » et « passé » (quelques secondes)
+carbu anomalies             # + juge foundation model (Timestral, ~30 min sur 4 CPU)
+```
+
+Trois juges notent chaque jour l'écart d'une station à la médiane de ses voisines (< 10 km) :
+1. **Voisines** : l'écart brut ; 2. **Passé** : l'écart comparé à l'écart habituel de la station (90 jours) ;
+3. **Foundation model** : Timestral prévoit l'écart à 1-7 jours avec un intervalle à 90 % ; alerte si le prix en sort.
+
+Banc d'essai : 500 stations gazole, avril 2025 → nov. 2026, 1 000 hausses artificielles (+3 à +12 cts pendant 7 jours,
+les voisines ne bougent pas). Tous les juges sont réglés au même budget de fausses alertes sur les données réelles.
+
+| Budget de jours d'alerte | Voisines | Passé | Foundation model |
+|---|---|---|---|
+| 1 par station et par an | 1 % | 10 % | **24 %** |
+| 1 par station et par trimestre | 5 % | 31 % | **48 %** |
+| 1 par station et par mois | 15 % | 58 % | **71 %** |
+
+L'intervalle à 90 % de Timestral est bien calibré sur ces écarts (88 % de couverture réelle).

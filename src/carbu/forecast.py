@@ -26,7 +26,6 @@ from pathlib import Path
 
 import numpy as np
 import polars as pl
-import torch
 
 from carbu.evaluate import HORIZONS, marches_quotidiens
 
@@ -42,6 +41,8 @@ def echantillon(carburant: str, n: int, graine: int = 42) -> list[int]:
 
 
 def charger_modeles() -> dict:
+    import torch
+
     torch.set_num_threads(os.cpu_count() or 4)
     from chronos import Chronos2Pipeline
     from t0 import T0Forecaster
@@ -69,6 +70,8 @@ def _predire(nom: str, modele, x: np.ndarray, brent: np.ndarray | None) -> np.nd
         med = modele.predict(xm, H, quantile_levels=(0.5,), group_ids=np.repeat(np.arange(B), 2)).median
         return med.reshape(B, 2, H)[:, 0, :].cpu().numpy()
     if nom == "chronos2":
+        import torch
+
         if brent is None:
             q, _ = modele.predict_quantiles(torch.tensor(x[:, None, :]), prediction_length=H, quantile_levels=[0.5])
         else:
