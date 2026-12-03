@@ -2,7 +2,7 @@
 
 import argparse
 
-from carbu import asymmetry, clean, evaluate, forecast, ingest
+from carbu import anomalies, asymmetry, clean, evaluate, forecast, ingest
 
 
 def main() -> None:
@@ -17,6 +17,8 @@ def main() -> None:
     fm.add_argument("--stations", type=int, default=300)
     sub.add_parser("compare", help="compare foundation models et baselines")
     sub.add_parser("asymetrie", help="effet fusée/plume : données réelles et modèles")
+    ano = sub.add_parser("anomalies", help="la station trop chère : trois juges sur anomalies injectées (~30 min)")
+    ano.add_argument("--sans-fm", action="store_true", help="sans le foundation model (quelques secondes)")
     args = parser.parse_args()
 
     if args.cmd == "data":
@@ -51,6 +53,11 @@ def main() -> None:
         for c in clean.CARBURANTS:
             print(asymmetry.resume(c))
             print(asymmetry.asymetrie_modeles(c, forecast.METHODES[1:]))
+    elif args.cmd == "anomalies":
+        import polars as pl
+
+        pl.Config.set_tbl_cols(12)
+        print(anomalies.banc_essai("Gazole", fm=not args.sans_fm))
 
 
 if __name__ == "__main__":
